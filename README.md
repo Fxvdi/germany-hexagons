@@ -2,6 +2,9 @@
 
 Interaktive WebMap zur Analyse der Infrastrukturversorgung in Deutschland — visualisiert auf einem H3-Hexagon-Grid (Auflösung 4 & 5).
 
+
+![alt text](readme_pic.png "Website Preview")
+
 ## Features
 
 - **9 Ansichtsmodi:** Schulen, Bevölkerung, Krankenhäuser, Apotheken (Anzahl & Einwohner pro Einrichtung), Bundesländer, Versorgungsscore
