@@ -1,0 +1,16 @@
+# Python environment — rebuilt inside Docker
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Preprocessing pipeline — not needed at runtime
+backend/preprocessing/
+
+# Large raw data files
+**/*.gpkg
+backend/preprocessing/raw/
+
+# Dev tooling
+.vscode/
+**/.ipynb_checkpoints/

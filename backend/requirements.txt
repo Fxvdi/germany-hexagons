@@ -1,0 +1,12 @@
+geopandas
+h3
+osmnx
+pandas
+numpy
+pyproj
+folium
+ipykernel
+jupyter
+pyogrio
+fastapi
+uvicorn

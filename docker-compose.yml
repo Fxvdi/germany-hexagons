@@ -1,0 +1,34 @@
+services:
+
+  # ── FastAPI Backend ───────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount frontend/data as read-only → backend reads CSVs + hexagons.geojson
+      - ./frontend/data:/data:ro
+    environment:
+      - DATA_DIR=/data
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s   # startup takes ~15–20s (data loading)
+    restart: unless-stopped
+
+  # ── Frontend (nginx static file server) ──────────────────────────────────
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "5501:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

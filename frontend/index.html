@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Germany Hex Grid</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+
+  <!-- Your styles -->
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+  <!-- Loading overlay -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <p>Building hex grid…</p>
+  </div>
+
+  <div id="app">
+
+    <!-- ── Map ── -->
+    <div id="map"></div>
+
+  </div>
+  <div id="grid-info">
+    <div class="info-row">
+      <span class="info-label">Auflösung</span>
+      <span class="info-value" id="info-res">H3 Res 5</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Hexagons</span>
+      <span class="info-value" id="info-count">—</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Ø Fläche</span>
+      <span class="info-value" id="info-area">~253 km²</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Ø Kantenlänge</span>
+      <span class="info-value" id="info-edge">~8.5 km</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Ø MP-Abstand</span>
+      <span class="info-value" id="info-dist">~14.8 km</span>
+    </div>
+  </div>
+
+  <div id="search">
+  <input id="search-input" placeholder="Stadt oder Ort suchen…"
+    onkeydown="if(event.key==='Enter') searchLocation(this.value)" />
+  <button onclick="searchLocation(document.getElementById('search-input').value)">↵</button>
+</div>
+
+<div id="detail-panel"></div>
+
+<div id="view-panel">
+  <div class="panel-title">Ansicht</div>
+
+  <div class="panel-group">
+    <div class="panel-group-label">Basis</div>
+    <button class="mode-btn active" data-mode="0" onclick="setMode(0)">Zufällig</button>
+    <button class="mode-btn"        data-mode="1" onclick="setMode(1)">Bundesländer</button>
+  </div>
+
+  <div class="panel-group">
+    <div class="panel-group-label">Schulen</div>
+    <button class="mode-btn" data-mode="2" onclick="setMode(2)">Anzahl</button>
+    <button class="mode-btn" data-mode="4" onclick="setMode(4)">Einwohner / Schule</button>
+  </div>
+
+  <div class="panel-group">
+    <div class="panel-group-label">Bevölkerung</div>
+    <button class="mode-btn" data-mode="3" onclick="setMode(3)">Bevölkerung</button>
+  </div>
+
+  <div class="panel-group">
+    <div class="panel-group-label">Gesundheit</div>
+
+    <div class="panel-subgroup-label">Krankenhäuser</div>
+    <button class="mode-btn mode-btn-sub" data-mode="5" onclick="setMode(5)">Anzahl</button>
+    <button class="mode-btn mode-btn-sub" data-mode="6" onclick="setMode(6)">Einwohner / KH</button>
+
+    <div class="panel-subgroup-label">Apotheken</div>
+    <button class="mode-btn mode-btn-sub" data-mode="7" onclick="setMode(7)">Anzahl</button>
+    <button class="mode-btn mode-btn-sub" data-mode="8" onclick="setMode(8)">Einwohner / Apotheke</button>
+  </div>
+
+  <div class="panel-divider"></div>
+
+  <div class="panel-group">
+    <div class="panel-group-label">Auflösung</div>
+    <button class="mode-btn res-btn active" data-res="5" onclick="setResolution(5)">Res 5 (~1.558)</button>
+    <button class="mode-btn res-btn"        data-res="4" onclick="setResolution(4)">Res 4 (~220)</button>
+  </div>
+
+  <div class="panel-group" style="margin-bottom:0">
+    <div class="panel-group-label">Bundesland</div>
+    <select id="bundesland-select" onchange="filterByBundesland(this.value)">
+      <option value="">Alle Bundesländer</option>
+      <option value="Baden-Württemberg">Baden-Württemberg</option>
+      <option value="Bayern">Bayern</option>
+      <option value="Berlin">Berlin</option>
+      <option value="Brandenburg">Brandenburg</option>
+      <option value="Bremen">Bremen</option>
+      <option value="Hamburg">Hamburg</option>
+      <option value="Hessen">Hessen</option>
+      <option value="Mecklenburg-Vorpommern">Mecklenburg-Vorpommern</option>
+      <option value="Niedersachsen">Niedersachsen</option>
+      <option value="Nordrhein-Westfalen">Nordrhein-Westfalen</option>
+      <option value="Rheinland-Pfalz">Rheinland-Pfalz</option>
+      <option value="Saarland">Saarland</option>
+      <option value="Sachsen">Sachsen</option>
+      <option value="Sachsen-Anhalt">Sachsen-Anhalt</option>
+      <option value="Schleswig-Holstein">Schleswig-Holstein</option>
+      <option value="Thüringen">Thüringen</option>
+    </select>
+  </div>
+</div>
+
+<div id="legend-schools">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #1ab61a;">Schulen pro Zelle</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(10, 10, 10); border: 1px solid #5a5f6b;"></div>
+      <span>0</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(34, 70, 128); border: 1px solid #5a5f6b;"></div>
+      <span>~10</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(59, 130, 246); border: 1px solid #5a5f6b;"></div>
+      <span>100+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-population">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #c8f04a;">Population per Cell</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(10, 10, 10); border: 1px solid #5a5f6b;"></div>
+      <span>&lt; 1.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(122, 44, 6); border: 1px solid #5a5f6b;"></div>
+      <span>~20.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(234, 88, 12); border: 1px solid #5a5f6b;"></div>
+      <span>~100.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(253, 224, 71); border: 1px solid #5a5f6b;"></div>
+      <span>350.000+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-popschool">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #c8f04a;">Einwohner pro Schule</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: #2a2d33; border: 1px solid #5a5f6b;"></div>
+      <span>Keine Schulen</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(34, 197, 94); border: 1px solid #5a5f6b;"></div>
+      <span>&lt; 500</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(234, 179, 8); border: 1px solid #5a5f6b;"></div>
+      <span>~2.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(239, 68, 68); border: 1px solid #5a5f6b;"></div>
+      <span>8.000+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-pharmacies">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #1ab61a;">Apotheken pro Zelle</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(10, 10, 10); border: 1px solid #5a5f6b;"></div>
+      <span>0</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(89, 48, 128); border: 1px solid #5a5f6b;"></div>
+      <span>~10</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(168, 85, 247); border: 1px solid #5a5f6b;"></div>
+      <span>100+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-poppharmacy">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #1ab61a;">Einwohner pro Apotheke</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: #2a2d33; border: 1px solid #5a5f6b;"></div>
+      <span>Keine Apotheke</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(34, 197, 94); border: 1px solid #5a5f6b;"></div>
+      <span>&lt; 1.500</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(234, 179, 8); border: 1px solid #5a5f6b;"></div>
+      <span>~4.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(239, 68, 68); border: 1px solid #5a5f6b;"></div>
+      <span>10.000+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-pophospital">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #1ab61a;">Einwohner pro Krankenhaus</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: #2a2d33; border: 1px solid #5a5f6b;"></div>
+      <span>Kein Krankenhaus</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(6, 182, 212); border: 1px solid #5a5f6b;"></div>
+      <span>&lt; 8.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(245, 158, 11); border: 1px solid #5a5f6b;"></div>
+      <span>~40.000</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(220, 38, 38); border: 1px solid #5a5f6b;"></div>
+      <span>200.000+</span>
+    </div>
+  </div>
+</div>
+
+<div id="legend-hospitals">
+  <div style="font-family: DM Mono, monospace; font-size: 12px; color: #e8eaed;">
+    <div style="margin-bottom: 8px; font-weight: bold; color: #1ab61a;">Krankenhäuser pro Zelle</div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(10, 10, 10); border: 1px solid #5a5f6b;"></div>
+      <span>0</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(84, 29, 29); border: 1px solid #5a5f6b;"></div>
+      <span>~4</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+      <div style="width: 20px; height: 20px; background: rgb(164, 49, 49); border: 1px solid #5a5f6b;"></div>
+      <span>~8</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="width: 20px; height: 20px; background: rgb(239, 68, 68); border: 1px solid #5a5f6b;"></div>
+      <span>12+</span>
+    </div>
+  </div>
+</div>
+
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+
+  <!-- Your scripts (order matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
